@@ -1,0 +1,41 @@
+---
+- hosts: ec2_instances
+  become: true
+  tasks:
+  - name: Update apt cache 
+    apt:
+      update_cache: yes
+
+  - name: Install Docker dependencies
+    apt:
+       name: 
+         - python3
+         - python3-pip
+         - docker.io
+       state: present
+
+  - name: Install Docker Compose using apt
+    apt:
+      name: docker-compose
+      state: present
+      update_cache: true
+
+  - name: Ensure Docker is started
+    service:
+      name: docker
+      state: started
+      enabled: true
+
+  - name: Copy app folder to remote
+    copy:
+      src: ../app/
+      dest: /home/ubuntu/app/
+      mode: '0755'
+
+  - name: Build docker image
+    command: docker build -t python-app .
+    args:
+      chdir: /home/ubuntu/app
+
+  - name: Run Docker Container
+    command: docker run -d -p 80:80 --name python-app-container python-app
